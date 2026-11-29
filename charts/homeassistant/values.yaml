@@ -1,0 +1,216 @@
+# Default values for the homeassistant chart.
+#
+# The key names below are part of a shared contract with the bash installer
+# lane (scripts/ renders values files against exactly these keys), so do not
+# rename keys without updating the contract.
+
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  repository: ghcr.io/home-assistant/home-assistant
+  tag: "2026.11.0"            # pinned; Chart.yaml appVersion must match
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+# Home Assistant is single-replica by design: all state (sessions, recorder,
+# entities) lives in /config, which is mounted ReadWriteOnce. Do not raise this.
+replicaCount: 1
+
+revisionHistoryLimit: 3
+
+# Give Home Assistant time to flush the recorder database on shutdown.
+terminationGracePeriodSeconds: 60
+
+timezone: "America/Chicago"   # -> TZ env var; seeds HA's default timezone
+                              # (the UI/storage time_zone value is the live override)
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+service:
+  type: LoadBalancer          # k3s klipper-lb binds the node IP out of the box;
+                              # use ClusterIP when an ingress fronts the pod
+  port: 8123
+  nodePort: null              # only used when type == NodePort
+  loadBalancerIP: null        # rendered when set (MetalLB etc.)
+  externalTrafficPolicy: null # rendered when set
+
+# hostNetwork binds the pod to a node's host network, enabling mDNS/SSDP/UPnP
+# discovery; multicast does not traverse a Service or ordinary pod networking.
+# When true, dnsPolicy defaults to ClusterFirstWithHostNet so cluster DNS
+# still resolves.
+hostNetwork: true
+dnsPolicy: null               # when hostNetwork: ClusterFirstWithHostNet
+
+# USB radios (Zigbee/Z-Wave) passed through from the host:
+# usbDevices:
+#   - name: zigbee
+#     hostPath: /dev/ttyUSB0
+#     type: CharDevice          # optional, default CharDevice
+usbDevices: []
+
+persistence:
+  enabled: true
+  existingClaim: null
+  storageClass: null          # k3s default local-path; longhorn for replication
+  accessMode: ReadWriteOnce
+  size: 5Gi
+
+# External Secret referenced via envFrom (scripts/install.sh creates it from
+# secrets.env). Set to "" to disable. Keys are read by Home Assistant with
+# !env_var in configuration.yaml.
+envFromSecret: "homeassistant-secrets"
+
+# Chart-managed Secret fallback for pure-helm users (no installer scripts).
+# Rendered only when non-empty. Prefer the external envFromSecret in real
+# deployments; the scripts lane never sets this.
+secretEnv: {}                 # chart-managed Secret fallback (pure-helm users)
+
+extraEnv: []                  # [{name: X, value: Y}] or valueFrom entries
+extraEnvFrom: []              # extra envFrom sources (configMapRef/secretRef)
+
+probes:
+  path: "/"                   # unauthenticated HTTP 200; /api/ would 401
+  startup: {periodSeconds: 10, failureThreshold: 30}   # ~5 min budget
+  readiness: {periodSeconds: 10, failureThreshold: 3, timeoutSeconds: 2}
+  liveness: {periodSeconds: 30, failureThreshold: 3, timeoutSeconds: 5}
+
+# CPU is deliberately NOT limited: a CPU limit throttles Home Assistant startup
+# (component discovery, frontend build) on Pi-class nodes. The memory limit
+# keeps a runaway recorder or integration from eating the node.
+resources:
+  requests:
+    cpu: 200m
+    memory: 512Mi
+  limits:
+    memory: 1.5Gi
+
+podAnnotations: {}
+podLabels: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+# The official image runs as root to manage /config; PUID/PGID-style images
+# can set runAsUser here instead.
+podSecurityContext: {}
+securityContext: {}
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  # CIDRs trusted for X-Forwarded-For (seeded into the bootstrap
+  # configuration when enabled). k3s default pod CIDR: 10.42.0.0/16.
+  trustedProxies: []
+  # cert-manager Certificate for the ingress TLS secret (requires the
+  # cert-manager CRDs on the cluster). The Secret it issues (secretName) is
+  # the one the Ingress tls block references — keep both names identical.
+  certificate:
+    enabled: false
+    issuerRef:
+      name: ""                  # required when enabled, e.g. letsencrypt-prod
+      kind: ClusterIssuer       # Issuer or ClusterIssuer
+    dnsNames: []                # defaults to the non-empty ingress hosts;
+                                # wildcards allowed, e.g. ["*.example.com", "example.com"]
+    secretName: ""              # default <fullname>-tls
+  hosts:
+    - host: homeassistant.local   # empty/absent host = catch-all rule
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+extraVolumes: []
+extraVolumeMounts: []
+
+# Per-boot repair of the Frigate integration's config entry: the
+# integration's WebRTC passthrough (enable_webrtc) relays Frigate go2rtc's
+# ICE candidates to the browser verbatim — pod-network IPs a LAN browser
+# cannot reach — so every camera card falls back to a static thumbnail.
+# With the passthrough off, Home Assistant serves the live view itself
+# (HLS / its embedded go2rtc on LAN-reachable ports). The guard flips the
+# option off before HA starts on every boot; set false to manage the
+# option in the UI instead.
+frigateWebRtcGuard: true
+
+bootstrapConfig:
+  enabled: true
+  existingConfigMap: ""       # alternative source for bootstrap config
+  configuration: |
+    # Bootstrap configuration written on first boot only (empty /config).
+    # Secrets are provided as environment variables (12-factor) and read with
+    # !env_var. Extend this file in /config; it is never overwritten.
+    default_config:
+    logger:
+      default: warning
+    # Example:
+    # recorder:
+    #   db_url: !env_var HASS_RECORDER_DB_URL
+    # HomeKit camera passthrough: each Frigate camera is its own
+    # accessory-mode HomeKit entry, re-multiplexing the camera's H.264
+    # restream untouched (video_codec: copy) — no transcoding CPU on the
+    # Pi-class nodes. stream_source overrides the camera entity's stream
+    # URL with the in-cluster go2rtc RTSP restream (cluster DNS), so the
+    # pull never leaves the cluster. The restreams carry video only, so
+    # audio stays off. HomeKit is LAN-local: mDNS (UDP 5353) and the three
+    # HAP ports below bind on the node via hostNetwork — nothing is
+    # exposed through the ingress or to the internet. If a camera is
+    # re-created under a different entity ID, update its entry here.
+    #
+    # Live-view prerequisite outside this chart: each camera's mediamtx must
+    # expose an `hqstreamih` path (on-demand ffmpeg `-c:v copy -bsf:v dump_extra`
+    # remux of its `hqstream`) and Frigate's go2rtc streams must point at
+    # `hqstreamih` instead of `hqstream` — the Pi camera hardware H.264 encoder
+    # emits no in-band SPS/PPS (they appear only in the RTSP SDP), and iOS
+    # cannot decode such a stream, so HomeKit live view spins forever without
+    # the remux. Camera configs and Frigate values are managed outside this
+    # chart; keep them in sync with this seed.
+    homekit:
+      - name: Bedroom Camera
+        port: 51827
+        mode: accessory
+        filter:
+          include_entities:
+            - camera.bedroom_bedroom
+        entity_config:
+          camera.bedroom_bedroom:
+            video_codec: copy
+            support_audio: false
+            stream_source: rtsp://frigate.frigate.svc.cluster.local:8554/bedroom
+      - name: Living Room Camera
+        port: 51828
+        mode: accessory
+        filter:
+          include_entities:
+            - camera.living_room_livingroom
+        entity_config:
+          camera.living_room_livingroom:
+            video_codec: copy
+            support_audio: false
+            stream_source: rtsp://frigate.frigate.svc.cluster.local:8554/livingroom
+      - name: Office Camera
+        port: 51829
+        mode: accessory
+        filter:
+          include_entities:
+            - camera.office_office
+        entity_config:
+          camera.office_office:
+            video_codec: copy
+            support_audio: false
+            stream_source: rtsp://frigate.frigate.svc.cluster.local:8554/office
+    # Automations are managed in the HA UI (Settings -> Automations) and
+    # stored in automations.yaml, loaded by the include below. The empty
+    # automations.yaml seed (bootstrapConfig.automations) must ship with it:
+    # HA aborts startup when an !include target is missing.
+    automation: !include automations.yaml
+  # Seed for automations.yaml. An empty list is a valid store: zero
+  # automations, ready for the UI. Copied into /config on first boot only,
+  # like every bootstrap artifact; never overwritten afterwards.
+  automations: |
+    []
