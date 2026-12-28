@@ -24,9 +24,9 @@ case "$*" in
     if [ "${HC_STUB_HIST_EMPTY:-0}" = "1" ]; then
       :
     elif [ "${HC_STUB_HIST_ONE:-0}" = "1" ]; then
-      printf 'REVISION UPDATED STATUS CHART APP VERSION DESCRIPTION\n1 Mon Jan 1 00:00:00 2026 deployed homeassistant-0.1.0 2026.11.0 Install complete\n'
+      printf 'REVISION UPDATED STATUS CHART APP VERSION DESCRIPTION\n1 Mon Jan 1 00:00:00 2026 deployed homeassistant-0.1.0 2026.12.3 Install complete\n'
     else
-      printf 'REVISION UPDATED STATUS CHART APP VERSION DESCRIPTION\n1 Mon Jan 1 00:00:00 2026 deployed homeassistant-0.1.0 2026.11.0 Install complete\n2 Tue Jan 2 00:00:00 2026 deployed homeassistant-0.1.0 2026.11.0 Upgrade complete\n'
+      printf 'REVISION UPDATED STATUS CHART APP VERSION DESCRIPTION\n1 Mon Jan 1 00:00:00 2026 deployed homeassistant-0.1.0 2026.12.3 Install complete\n2 Tue Jan 2 00:00:00 2026 deployed homeassistant-0.1.0 2026.12.3 Upgrade complete\n'
     fi
     ;;
   *'upgrade'*)

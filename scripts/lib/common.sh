@@ -159,7 +159,7 @@ apply_defaults() {
   : "${HELM_TIMEOUT:=10m}"
   : "${VALUES_EXTRA:=}"
   # --- Container image
-  : "${IMAGE_TAG:=2026.11.0}"
+  : "${IMAGE_TAG:=2026.12.3}"
   # --- Workload configuration
   : "${TIMEZONE:=UTC}"
   : "${NODE_ARCH:=}"

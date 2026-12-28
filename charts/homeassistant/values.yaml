@@ -9,7 +9,7 @@ fullnameOverride: ""
 
 image:
   repository: ghcr.io/home-assistant/home-assistant
-  tag: "2026.11.0"            # pinned; Chart.yaml appVersion must match
+  tag: "2026.12.3"            # pinned; Chart.yaml appVersion must match
   pullPolicy: IfNotPresent
 
 imagePullSecrets: []
