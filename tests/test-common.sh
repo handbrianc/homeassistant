@@ -52,7 +52,7 @@ expect_fail "assert_int rejects 8a" env HC_VAL=8a bash -c \
 grep -q 'must be an integer' "$TESTS_TMP/expect-fail.out"
 chk $? "assert_int message"
 _ALL_OK='NAMESPACE=ns; RELEASE_NAME=r; SECRET_NAME=r-secrets; CHART_DIR=c;
-HELM_TIMEOUT=10m; IMAGE_TAG=2026.11.0; TIMEZONE=UTC; NODE_ARCH=arm64;
+HELM_TIMEOUT=10m; IMAGE_TAG=2026.12.3; TIMEZONE=UTC; NODE_ARCH=arm64;
 STORAGE_CLASS=local-path; STORAGE_SIZE=5Gi; SERVICE_TYPE=LoadBalancer;
 SERVICE_PORT=8123; LOADBALANCER_IP=; NODE_PORT=; INGRESS_ENABLED=false;
 INGRESS_CLASS=traefik; INGRESS_HOST=ha.example.com; HOST_NETWORK=false;
@@ -74,7 +74,7 @@ librun "load_env_file '$TESTS_TMP/does-not-exist.env'" >/dev/null 2>&1
 [ $? = "0" ]; chk $? "missing file warns and continues (rc 0)"
 
 section "apply_defaults"
-[ "$(librun 'unset NAMESPACE IMAGE_TAG; apply_defaults; printf "%s|%s" "$NAMESPACE" "$IMAGE_TAG"')" = "homeassistant|2026.11.0" ]
+[ "$(librun 'unset NAMESPACE IMAGE_TAG; apply_defaults; printf "%s|%s" "$NAMESPACE" "$IMAGE_TAG"')" = "homeassistant|2026.12.3" ]
 chk $? "unset vars get defaults"
 [ "$(librun 'IMAGE_TAG=9.9.9; apply_defaults; printf "%s" "$IMAGE_TAG"')" = "9.9.9" ]
 chk $? "preset vars are preserved"
@@ -100,7 +100,7 @@ section "helm_release_args / print_helm_cmd"
 # preview default is the helm 4 flag name (what prereqs installs today).
 _hra='PATH="/usr/bin:/bin"; HC_HELM_MAJOR=; NAMESPACE=homeassistant; RELEASE_NAME=homeassistant; CHART_DIR=/x/chart;
 HELM_TIMEOUT=10m; VALUES_EXTRA=; ENV_FROM_SECRET=homeassistant-secrets;
-IMAGE_TAG=2026.11.0; helm_release_args /tmp/gen; print_helm_cmd'
+IMAGE_TAG=2026.12.3; helm_release_args /tmp/gen; print_helm_cmd'
 _hra_out="$(librun "$_hra")"
 printf '%s' "$_hra_out" | grep -q '^helm upgrade --install homeassistant /x/chart'
 chk $? "args start with upgrade --install <release> <chart>"
@@ -118,7 +118,7 @@ printf '%s' "$_hra_out" | grep -qF -- '-f /tmp/gen'
 chk $? "args carry the generated values file"
 printf '%s' "$_hra_out" | grep -qF -- 'envFromSecret=homeassistant-secrets'
 chk $? "args carry envFromSecret"
-printf '%s' "$_hra_out" | grep -qF -- 'image.tag=2026.11.0'
+printf '%s' "$_hra_out" | grep -qF -- 'image.tag=2026.12.3'
 chk $? "args carry image.tag"
 [ "$(librun "NAMESPACE=n; RELEASE_NAME=r; CHART_DIR=/c; HELM_TIMEOUT=10m; VALUES_EXTRA=; ENV_FROM_SECRET=; IMAGE_TAG=1; helm_release_args /g /extra; print_helm_cmd" | grep -cF -- '-f /extra')" = "1" ]
 chk $? "extra values file appended as second -f"
@@ -287,12 +287,12 @@ chk_grep "$vals8" '- "b.example.com"' "dnsNames list splits on spaces after comm
 
 section "dry_run_render_manifests"
 _vals="$TESTS_TMP/drm-values.yaml"
-_drm_no="$(PATH="/usr/bin:/bin" librun "RELEASE_NAME=rel; CHART_DIR='$REPO_ROOT/charts/homeassistant'; NAMESPACE=ns; VALUES_GENERATED='$_vals'; VALUES_EXTRA=; ENV_FROM_SECRET=rel-secrets; IMAGE_TAG=2026.11.0; dry_run_render_manifests")"
+_drm_no="$(PATH="/usr/bin:/bin" librun "RELEASE_NAME=rel; CHART_DIR='$REPO_ROOT/charts/homeassistant'; NAMESPACE=ns; VALUES_GENERATED='$_vals'; VALUES_EXTRA=; ENV_FROM_SECRET=rel-secrets; IMAGE_TAG=2026.12.3; dry_run_render_manifests")"
 printf '%s' "$_drm_no" | grep -qF 'skipping the full manifest render'
 chk $? "no helm: render skipped with note"
 ! printf '%s' "$_drm_no" | grep -qF 'BEGIN rendered manifests'
 chk $? "no helm: no manifest markers"
-_drm_stub="$(HC_STUB_LOG="$TESTS_TMP/drm.log" librun_stub "RELEASE_NAME=rel; CHART_DIR='$REPO_ROOT/charts/homeassistant'; NAMESPACE=ns; VALUES_GENERATED='$_vals'; VALUES_EXTRA='/extra.yaml'; ENV_FROM_SECRET=rel-secrets; IMAGE_TAG=2026.11.0; dry_run_render_manifests" 2>&1)"
+_drm_stub="$(HC_STUB_LOG="$TESTS_TMP/drm.log" librun_stub "RELEASE_NAME=rel; CHART_DIR='$REPO_ROOT/charts/homeassistant'; NAMESPACE=ns; VALUES_GENERATED='$_vals'; VALUES_EXTRA='/extra.yaml'; ENV_FROM_SECRET=rel-secrets; IMAGE_TAG=2026.12.3; dry_run_render_manifests" 2>&1)"
 printf '%s' "$_drm_stub" | grep -qF 'BEGIN rendered manifests'
 chk $? "helm present: manifest markers printed"
 printf '%s' "$_drm_stub" | grep -qF 'END rendered manifests'
@@ -300,7 +300,7 @@ chk $? "helm present: markers closed"
 chk_grep "$TESTS_TMP/drm.log" "helm template rel" "mock log: helm template served"
 chk_grep "$TESTS_TMP/drm.log" "-f /extra.yaml" "mock log: extra values included"
 chk_grep "$TESTS_TMP/drm.log" "--kube-version 1.25.0" "mock log: chart kubeVersion floor applied"
-_drm_fail="$(HC_STUB_TEMPLATE_FAIL=1 HC_STUB_LOG="$TESTS_TMP/drm2.log" librun_stub "RELEASE_NAME=rel; CHART_DIR='$REPO_ROOT/charts/homeassistant'; NAMESPACE=ns; VALUES_GENERATED='$_vals'; VALUES_EXTRA=; ENV_FROM_SECRET=rel-secrets; IMAGE_TAG=2026.11.0; dry_run_render_manifests" 2>&1)"
+_drm_fail="$(HC_STUB_TEMPLATE_FAIL=1 HC_STUB_LOG="$TESTS_TMP/drm2.log" librun_stub "RELEASE_NAME=rel; CHART_DIR='$REPO_ROOT/charts/homeassistant'; NAMESPACE=ns; VALUES_GENERATED='$_vals'; VALUES_EXTRA=; ENV_FROM_SECRET=rel-secrets; IMAGE_TAG=2026.12.3; dry_run_render_manifests" 2>&1)"
 printf '%s' "$_drm_fail" | grep -qF 'helm template failed'
 chk $? "failing render warns instead of aborting"
 printf '%s' "$_drm_fail" | grep -qF 'END rendered manifests'

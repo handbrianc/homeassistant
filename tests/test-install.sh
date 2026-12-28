@@ -37,7 +37,7 @@ _dr --dry-run
 [ $? = "0" ]; chk $? "--dry-run succeeds with NO helm/kubectl on PATH"
 chk_grep "$TESTS_TMP/dry.out" "DRY-RUN" "dry-run announced"
 chk_grep "$TESTS_TMP/dry.out" "BEGIN generated values" "generated values printed"
-chk_grep "$TESTS_TMP/dry.out" 'tag: "2026.11.0"' "chart-default image tag rendered"
+chk_grep "$TESTS_TMP/dry.out" 'tag: "2026.12.3"' "chart-default image tag rendered"
 chk_grep "$TESTS_TMP/dry.out" 'envFromSecret: ""' "no secrets -> empty envFromSecret"
 chk_grep "$TESTS_TMP/dry.out" "Secrets file not found" "missing secrets warned"
 chk_regex "$TESTS_TMP/dry.out" 'upgrade --install homeassistant .* --create-namespace --rollback-on-failure' "helm command carries create-namespace + rollback-on-failure (preview default)"

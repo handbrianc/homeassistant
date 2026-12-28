@@ -43,7 +43,7 @@ else
   chk_grep "$OUT/default.yaml" "kind: ConfigMap" "bootstrap ConfigMap rendered"
   chk_grep "$OUT/default.yaml" "replicas: 1" "single replica"
   chk_grep "$OUT/default.yaml" \
-    'image: "ghcr.io/home-assistant/home-assistant:2026.11.0"' "pinned image tag"
+    'image: "ghcr.io/home-assistant/home-assistant:2026.12.3"' "pinned image tag"
   chk_grep "$OUT/default.yaml" "terminationGracePeriodSeconds: 60" "graceful shutdown budget"
   chk_grep "$OUT/default.yaml" "homeassistant-secrets" "default envFrom secret wired"
   chk_grep "$OUT/default.yaml" 'path: "/"' "unauthenticated probe path"
@@ -187,7 +187,7 @@ else
   # and the install answers HTTP 400 behind the ingress forever). The chart
   # seeds the store's stable slot directly; version-gated.
   chk_grep "$OUT/cm-proxies.yaml" "  storage-http: |" \
-    "HTTP config store seed rendered with trustedProxies (2026.11.0)"
+    "HTTP config store seed rendered with trustedProxies (2026.12.3)"
   awk '/^  storage-http: \|/{f=1;next} f{if ($0 !~ /^    /) exit; print substr($0,5)}' \
     "$OUT/cm-proxies.yaml" >"$OUT/seed.json"
   [ -s "$OUT/seed.json" ]; chk $? "store seed JSON extracted from the render"

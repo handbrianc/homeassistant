@@ -124,7 +124,7 @@ chart never overwrites an existing configuration**.
 | Setting | Default | Why |
 |---|---|---|
 | Controller | StatefulSet, 1 replica | HA is stateful; RWO-PVC-safe rollouts |
-| Image | `ghcr.io/home-assistant/home-assistant:2026.11.0` | official, multi-arch (arm64) |
+| Image | `ghcr.io/home-assistant/home-assistant:2026.12.3` | official, multi-arch (arm64) |
 | Persistence | 5Gi PVC at `/config`, cluster-default storage class | k3s `local-path`; set `STORAGE_CLASS=longhorn` for replication |
 | Service | `LoadBalancer`, port 8123 — `ClusterIP` when ingress-fronted | k3s klipper-lb binds the node IP out of the box; an enabled ingress fronts the pod service instead (ClusterIP only, enforced) |
 | Probes | startup ≤5 min on `/` | HA first boot is slow on Pi-class nodes |

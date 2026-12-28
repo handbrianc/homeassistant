@@ -147,7 +147,7 @@ chk $? "T4 review-only run exits 0"
 chk_grep "$BSREPO/.env" 'SERVICE_TYPE="ClusterIP"' "T4 ingress forces ClusterIP over the LB/NodePort derivation"
 chk_regex "$BSREPO/.env" '^NODE_PORT=""$' "T4 NODE_PORT cleared by the ingress override"
 chk_grep "$TESTS_TMP/bs4.out" "SERVICE_TYPE=ClusterIP" "T4 ClusterIP override logged"
-chk_grep "$BSREPO/.env" 'IMAGE_TAG="2026.11.0"' "T4 chart-default image tag (no release)"
+chk_grep "$BSREPO/.env" 'IMAGE_TAG="2026.12.3"' "T4 chart-default image tag (no release)"
 chk_grep "$BSREPO/.env" 'STORAGE_SIZE="5Gi"' "T4 default storage size"
 chk_grep "$BSREPO/.env" 'STORAGE_CLASS="local-path"' "T4 default storage class detected"
 chk_grep "$BSREPO/.env" 'TIMEZONE="UTC"' "T4 UTC without ssh"
@@ -217,7 +217,7 @@ env -i PATH="$NOHELM:$BASE_PATH" HOME="$H6" HC_STUB_LOG="$TESTS_TMP/bs6.log" \
   bash "$BSREPO/scripts/bootstrap-cluster.sh" --host pi@10.0.0.5 >"$TESTS_TMP/bs6.out" 2>&1
 chk $? "T6 run without helm exits 0"
 chk_grep "$TESTS_TMP/bs6.out" "helm is not on PATH" "T6 helm absence warned"
-chk_grep "$BSREPO/.env" 'IMAGE_TAG="2026.11.0"' "T6 chart-default tag without helm"
+chk_grep "$BSREPO/.env" 'IMAGE_TAG="2026.12.3"' "T6 chart-default tag without helm"
 
 # ============================== T7: error paths ===============================
 section "T7: error paths"
